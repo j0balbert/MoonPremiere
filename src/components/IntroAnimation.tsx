@@ -92,38 +92,40 @@ export function IntroAnimation() {
           ))}
 
           {/* Glowing Moon at the destination */}
-          <motion.div
-            initial={{ scale: 0.72, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute top-[14%] left-1/2 -translate-x-1/2"
-          >
+          <div className="pointer-events-none absolute inset-x-0 top-[14%] flex justify-center">
             <motion.div
-              animate={{ scale: [1, 1.09, 1], opacity: [0.35, 0.58, 0.35] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -inset-8 rounded-full blur-2xl"
-              style={{ background: "rgb(var(--accent-rgb) / 0.38)" }}
-            />
-            <svg
-              viewBox="0 0 180 180"
-              className="relative h-32 w-32 sm:h-40 sm:w-40 drop-shadow-[0_0_28px_rgba(255,250,220,0.45)]"
-              aria-hidden="true"
+              initial={{ scale: 0.72, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+              className="relative"
             >
-              <defs>
-                <radialGradient id="moonGrad" cx="35%" cy="32%" r="70%">
-                  <stop offset="0%" stopColor="#fffdf5" />
-                  <stop offset="68%" stopColor="#e8e2ce" />
-                  <stop offset="100%" stopColor="#bcb49e" />
-                </radialGradient>
-              </defs>
-              <circle cx="90" cy="90" r="68" fill="url(#moonGrad)" />
-              <circle cx="66" cy="70" r="10" fill="#cfc7b0" opacity="0.65" />
-              <circle cx="114" cy="64" r="7" fill="#c7bfaa" opacity="0.55" />
-              <circle cx="104" cy="112" r="13" fill="#cfc7b0" opacity="0.5" />
-              <circle cx="68" cy="118" r="5" fill="#c2baa4" opacity="0.6" />
-              <circle cx="92" cy="84" r="4" fill="#c2baa4" opacity="0.5" />
-            </svg>
-          </motion.div>
+              <motion.div
+                animate={{ scale: [1, 1.09, 1], opacity: [0.35, 0.58, 0.35] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute -inset-8 rounded-full blur-2xl"
+                style={{ background: "rgb(var(--accent-rgb) / 0.38)" }}
+              />
+              <svg
+                viewBox="0 0 180 180"
+                className="relative h-32 w-32 sm:h-40 sm:w-40 drop-shadow-[0_0_28px_rgba(255,250,220,0.45)]"
+                aria-hidden="true"
+              >
+                <defs>
+                  <radialGradient id="moonGrad" cx="35%" cy="32%" r="70%">
+                    <stop offset="0%" stopColor="#fffdf5" />
+                    <stop offset="68%" stopColor="#e8e2ce" />
+                    <stop offset="100%" stopColor="#bcb49e" />
+                  </radialGradient>
+                </defs>
+                <circle cx="90" cy="90" r="68" fill="url(#moonGrad)" />
+                <circle cx="66" cy="70" r="10" fill="#cfc7b0" opacity="0.65" />
+                <circle cx="114" cy="64" r="7" fill="#c7bfaa" opacity="0.55" />
+                <circle cx="104" cy="112" r="13" fill="#cfc7b0" opacity="0.5" />
+                <circle cx="68" cy="118" r="5" fill="#c2baa4" opacity="0.6" />
+                <circle cx="92" cy="84" r="4" fill="#c2baa4" opacity="0.5" />
+              </svg>
+            </motion.div>
+          </div>
 
           {/* Original Cartoon Kid Flying Up Through the Stars to the Moon */}
           <motion.div
@@ -275,19 +277,21 @@ export function IntroAnimation() {
           </motion.div>
 
           {/* Wordmark fading in */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.85, duration: 0.65, ease: "easeOut" }}
-            className="absolute bottom-[14%] left-1/2 -translate-x-1/2 text-center"
-          >
-            <p className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Moon<span className="text-accent">Premiere</span>
-            </p>
-            <p className="mt-1 text-xs uppercase tracking-[0.28em] text-zinc-400">
-              India • Theatres &amp; OTT
-            </p>
-          </motion.div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-[14%] flex justify-center px-4">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.85, duration: 0.65, ease: "easeOut" }}
+              className="text-center"
+            >
+              <p className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Moon<span className="text-accent">Premiere</span>
+              </p>
+              <p className="mt-1 whitespace-nowrap text-[11px] uppercase tracking-[0.26em] text-zinc-400 sm:text-xs">
+                India • Theatres &amp; OTT
+              </p>
+            </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
