@@ -24,6 +24,21 @@ export const metadata: Metadata = {
   description:
     "Discover OTT release dates, streaming platforms (Netflix, Prime Video, JioHotstar & more), and theatre releases across India in Malayalam, Tamil, Hindi, and English.",
   applicationName: "MoonPremiere",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "MoonPremiere",
+  },
 };
 
 export const viewport: Viewport = {
