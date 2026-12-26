@@ -3,30 +3,200 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useIntro } from "@/context/IntroContext";
+import { BrandMark } from "./BrandMark";
 
-const INTRO_STARS = [
-  { x: "8%", y: "18%", s: 3, d: 0 },
-  { x: "16%", y: "62%", s: 2, d: 0.2 },
-  { x: "24%", y: "34%", s: 4, d: 0.4 },
-  { x: "32%", y: "78%", s: 2.5, d: 0.1 },
-  { x: "40%", y: "14%", s: 3, d: 0.5 },
-  { x: "56%", y: "82%", s: 2.5, d: 0.3 },
-  { x: "66%", y: "28%", s: 3.5, d: 0.2 },
-  { x: "74%", y: "68%", s: 2, d: 0.45 },
-  { x: "82%", y: "20%", s: 3, d: 0.15 },
-  { x: "90%", y: "52%", s: 2.5, d: 0.35 },
-  { x: "12%", y: "86%", s: 2, d: 0.25 },
-  { x: "88%", y: "80%", s: 3.5, d: 0.05 },
+// Deterministic atmospheric dust motes (zero hydration mismatch, pure CSS GPU motion)
+const ATMOSPHERIC_PARTICLES = [
+  { top: "18%", left: "16%", size: 2.5, opacity: 0.45, dur: "4.8s", delay: "0.2s", dx: "12px" },
+  { top: "24%", left: "82%", size: 2, opacity: 0.4, dur: "5.2s", delay: "0.6s", dx: "-14px" },
+  { top: "36%", left: "11%", size: 1.5, opacity: 0.35, dur: "4.2s", delay: "1.0s", dx: "8px" },
+  { top: "42%", left: "89%", size: 3, opacity: 0.5, dur: "5.6s", delay: "0.4s", dx: "-10px" },
+  { top: "58%", left: "18%", size: 2, opacity: 0.38, dur: "4.6s", delay: "1.4s", dx: "16px" },
+  { top: "64%", left: "78%", size: 2.5, opacity: 0.42, dur: "5.0s", delay: "0.8s", dx: "-12px" },
+  { top: "74%", left: "28%", size: 1.5, opacity: 0.3, dur: "4.9s", delay: "0.3s", dx: "9px" },
+  { top: "78%", left: "69%", size: 2, opacity: 0.44, dur: "4.4s", delay: "1.2s", dx: "-8px" },
+  { top: "14%", left: "44%", size: 1.5, opacity: 0.35, dur: "5.4s", delay: "0.9s", dx: "11px" },
+  { top: "29%", left: "63%", size: 2, opacity: 0.48, dur: "4.5s", delay: "1.6s", dx: "-9px" },
+  { top: "51%", left: "34%", size: 1.5, opacity: 0.32, dur: "5.1s", delay: "0.5s", dx: "13px" },
+  { top: "46%", left: "71%", size: 2, opacity: 0.4, dur: "4.7s", delay: "1.1s", dx: "-11px" },
+  { top: "82%", left: "51%", size: 2, opacity: 0.36, dur: "5.3s", delay: "0.7s", dx: "7px" },
+  { top: "22%", left: "29%", size: 1.5, opacity: 0.3, dur: "4.3s", delay: "1.5s", dx: "-7px" },
+  { top: "69%", left: "12%", size: 2, opacity: 0.36, dur: "5.5s", delay: "0.1s", dx: "14px" },
+  { top: "32%", left: "93%", size: 1.5, opacity: 0.32, dur: "4.8s", delay: "1.3s", dx: "-13px" },
 ];
 
+/**
+ * Pure CSS + lightweight SVG lunar surface (zero WebGL, zero external downloads).
+ * Renders soft lunar maria, subtle crater basins, rim lighting, and an animated shadow eclipse.
+ */
+function RealisticMoon({ isShort }: { isShort: boolean }) {
+  return (
+    <div className="relative h-40 w-40 sm:h-56 sm:w-56 md:h-64 md:w-64">
+      {/* Outer silver-blue atmospheric corona */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.72 }}
+        animate={
+          isShort
+            ? { opacity: [0, 0.52, 0.38], scale: [0.92, 1.02, 1] }
+            : { opacity: [0, 0.18, 0.62, 0.5], scale: [0.72, 0.9, 1.06, 1.02] }
+        }
+        transition={{
+          duration: isShort ? 0.85 : 3.2,
+          times: isShort ? [0, 0.55, 1] : [0, 0.3, 0.75, 1],
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className="pointer-events-none absolute -inset-12 rounded-full blur-3xl sm:-inset-16"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(191,219,254,0.34) 0%, rgba(147,197,253,0.16) 42%, rgba(59,130,246,0.05) 68%, transparent 100%)",
+        }}
+      />
+
+      {/* Secondary tight silver rim bloom */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={isShort ? { opacity: 0.45 } : { opacity: [0, 0.65, 0.5] }}
+        transition={{ duration: isShort ? 0.65 : 2.8, ease: "easeOut" }}
+        className="pointer-events-none absolute -inset-2 rounded-full blur-lg"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(241,245,249,0.28) 54%, rgba(147,197,253,0.18) 68%, transparent 78%)",
+        }}
+      />
+
+      {/* Lunar Sphere */}
+      <motion.div
+        initial={{ opacity: 0, scale: isShort ? 0.96 : 0.88 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{
+          duration: isShort ? 0.75 : 2.9,
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className="relative h-full w-full overflow-hidden rounded-full bg-[#090c12]"
+        style={{
+          boxShadow:
+            "inset -26px -18px 46px rgba(0,0,0,0.92), inset 8px 6px 26px rgba(219,234,254,0.24), 0 0 42px -6px rgba(147,197,253,0.32)",
+        }}
+      >
+        {/* Base illuminated regolith shading */}
+        <div
+          className="absolute inset-0 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle at 31% 28%, #f1f5f9 0%, #cbd5e1 26%, #94a3b8 48%, #475569 72%, #1e293b 88%, #07090f 100%)",
+          }}
+        />
+
+        {/* Procedural SVG Lunar Maria & Crater Texture (lightweight, crisp at any DPI) */}
+        <svg
+          viewBox="0 0 260 260"
+          className="absolute inset-0 h-full w-full opacity-[0.72] mix-blend-multiply"
+          aria-hidden="true"
+        >
+          <defs>
+            <filter id="lunarRough" x="0%" y="0%" width="100%" height="100%">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.045"
+                numOctaves="3"
+                seed="11"
+                result="noise"
+              />
+              <feColorMatrix
+                type="matrix"
+                values="
+                  0.35 0 0 0 0.25
+                  0 0.38 0 0 0.28
+                  0 0 0.44 0 0.34
+                  0 0 0 0.65 0"
+              />
+            </filter>
+            <radialGradient id="mariaSoft" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#1e293b" stopOpacity="0.62" />
+              <stop offset="70%" stopColor="#334155" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#475569" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="craterBasin" cx="60%" cy="60%" r="50%">
+              <stop offset="0%" stopColor="#334155" stopOpacity="0.45" />
+              <stop offset="75%" stopColor="#0f172a" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.18" />
+            </radialGradient>
+          </defs>
+
+          {/* Fine regolith grain */}
+          <rect width="260" height="260" filter="url(#lunarRough)" opacity="0.55" />
+
+          {/* Dark lunar maria (seas) */}
+          <ellipse cx="92" cy="86" rx="44" ry="34" fill="url(#mariaSoft)" transform="rotate(-18 92 86)" />
+          <ellipse cx="148" cy="108" rx="34" ry="26" fill="url(#mariaSoft)" transform="rotate(24 148 108)" />
+          <ellipse cx="116" cy="158" rx="38" ry="24" fill="url(#mariaSoft)" transform="rotate(-8 116 158)" />
+          <ellipse cx="168" cy="156" rx="22" ry="18" fill="url(#mariaSoft)" />
+          <ellipse cx="72" cy="134" rx="24" ry="19" fill="url(#mariaSoft)" transform="rotate(14 72 134)" />
+
+          {/* Realistic crater basins */}
+          <circle cx="88" cy="186" r="14" fill="url(#craterBasin)" />
+          <circle cx="136" cy="64" r="9.5" fill="url(#craterBasin)" />
+          <circle cx="62" cy="102" r="7.5" fill="url(#craterBasin)" />
+          <circle cx="162" cy="128" r="11" fill="url(#craterBasin)" />
+          <circle cx="118" cy="120" r="6" fill="url(#craterBasin)" />
+          <circle cx="182" cy="96" r="6.5" fill="url(#craterBasin)" />
+          <circle cx="138" cy="198" r="8" fill="url(#craterBasin)" />
+          <circle cx="76" cy="152" r="4.5" fill="url(#craterBasin)" />
+          <circle cx="104" cy="76" r="4" fill="url(#craterBasin)" />
+        </svg>
+
+        {/* Subtle silver-blue atmospheric scattering tint on sunlit limb */}
+        <div
+          className="pointer-events-none absolute inset-0 rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle at 22% 24%, rgba(219,234,254,0.34) 0%, rgba(147,197,253,0.08) 38%, transparent 66%)",
+          }}
+        />
+
+        {/* Animated Darkness / Eclipse Terminator Reveal */}
+        {!isShort && (
+          <motion.div
+            initial={{ x: "0%", scale: 1.06, opacity: 1 }}
+            animate={{ x: "96%", scale: 1.12, opacity: 0.25 }}
+            transition={{
+              duration: 3.1,
+              delay: 0.15,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="pointer-events-none absolute -inset-4 rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle at 48% 50%, #000000 58%, rgba(0,0,0,0.88) 72%, transparent 94%)",
+              willChange: "transform, opacity",
+            }}
+          />
+        )}
+
+        {/* Fine rim crescent light catching the top-left edge */}
+        <div
+          className="pointer-events-none absolute inset-0 rounded-full"
+          style={{
+            boxShadow: "inset 2px 2px 10px rgba(240,249,255,0.55)",
+          }}
+        />
+      </motion.div>
+    </div>
+  );
+}
+
 export function IntroAnimation() {
-  const { showIntro, dismissIntro } = useIntro();
+  const { showIntro, introMode, dismissIntro } = useIntro();
+  const isShort = introMode === "short";
 
   useEffect(() => {
     if (!showIntro) return;
+    // First visit: ~4.6 seconds total (4-5s window).
+    // Subsequent visits: crisp ~1.05 second logo animation.
+    const durationMs = isShort ? 1050 : 4600;
     const timer = window.setTimeout(() => {
       dismissIntro();
-    }, 3100);
+    }, durationMs);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") dismissIntro();
@@ -37,259 +207,149 @@ export function IntroAnimation() {
       window.clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [showIntro, dismissIntro]);
+  }, [showIntro, isShort, dismissIntro]);
 
   return (
     <AnimatePresence>
       {showIntro && (
         <motion.div
-          key="moonpremiere-intro"
+          key={`cinematic-moon-${introMode}`}
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.55, ease: "easeOut" }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#030307]"
+          exit={{ opacity: 0, scale: isShort ? 1 : 1.03 }}
+          transition={{ duration: isShort ? 0.35 : 0.8, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-black"
           role="dialog"
           aria-modal="true"
-          aria-label="MoonPremiere opening animation"
+          aria-label="Moon Premiere opening reveal"
         >
-          {/* Ambient star-glow backdrop */}
+          {/* Deep cosmic silver-blue vignette emerging softly from pure black */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: isShort ? 0.55 : 0.9 }}
+            transition={{ duration: isShort ? 0.5 : 2.6, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 42%, rgba(30,58,138,0.22) 0%, rgba(15,23,42,0.18) 38%, rgba(0,0,0,0.98) 76%)",
+            }}
+          />
+
+          {/* Subtle cinematic film grain / atmospheric vignette frame */}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(circle at 50% 22%, rgb(var(--accent-rgb) / 0.22), transparent 52%), radial-gradient(circle at 50% 85%, rgba(255,255,255,0.06), transparent 45%)",
+                "linear-gradient(to bottom, rgba(0,0,0,0.65) 0%, transparent 18%, transparent 82%, rgba(0,0,0,0.75) 100%)",
             }}
           />
 
-          {/* Skip Button */}
-          <button
-            type="button"
-            onClick={dismissIntro}
-            className="absolute right-5 top-5 z-20 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-white backdrop-blur-md transition-all hover:border-accent hover:bg-accent/20 hover:shadow-accent-sm"
-          >
-            Skip
-          </button>
+          {/* Atmospheric floating dust particles (full reveal only) */}
+          {!isShort &&
+            ATMOSPHERIC_PARTICLES.map((p, idx) => (
+              <span
+                key={idx}
+                className="moon-dust pointer-events-none"
+                style={
+                  {
+                    top: p.top,
+                    left: p.left,
+                    width: `${p.size}px`,
+                    height: `${p.size}px`,
+                    "--dust-opacity": p.opacity,
+                    "--dur": p.dur,
+                    "--delay": p.delay,
+                    "--dust-x": p.dx,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
 
-          {/* Twinkling & streaming stars moving downward for upward-flight feel */}
-          {INTRO_STARS.map((star, idx) => (
-            <motion.span
-              key={idx}
-              className="pointer-events-none absolute rounded-full bg-white"
-              style={{
-                left: star.x,
-                top: star.y,
-                width: star.s,
-                height: star.s,
-              }}
-              initial={{ opacity: 0.15, y: -20 }}
-              animate={{ opacity: [0.2, 1, 0.25], y: [0, 120] }}
-              transition={{
-                duration: 2.6,
-                delay: star.d * 0.6,
-                ease: "easeIn",
-              }}
-            />
-          ))}
-
-          {/* Glowing Moon at the destination */}
-          <div className="pointer-events-none absolute inset-x-0 top-[14%] flex justify-center">
-            <motion.div
-              initial={{ scale: 0.72, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-              className="relative"
+          {/* Skip Intro Button (subtle, accessible, shown on full reveal) */}
+          {!isShort && (
+            <motion.button
+              type="button"
+              onClick={dismissIntro}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.45, duration: 0.4 }}
+              className="absolute right-4 top-4 z-20 rounded-lg border border-white/15 bg-black/45 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-300 backdrop-blur-md transition-colors hover:border-blue-300/50 hover:text-white sm:right-6 sm:top-6"
             >
+              Skip Intro
+            </motion.button>
+          )}
+
+          {/* Centered Theatrical Composition */}
+          <div className="relative z-10 flex w-full max-w-2xl flex-col items-center justify-center px-6 text-center">
+            {/* Realistic Emerging Moon */}
+            <RealisticMoon isShort={isShort} />
+
+            {/* Subtle horizontal anamorphic silver-blue light flare */}
+            {!isShort && (
               <motion.div
-                animate={{ scale: [1, 1.09, 1], opacity: [0.35, 0.58, 0.35] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute -inset-8 rounded-full blur-2xl"
-                style={{ background: "rgb(var(--accent-rgb) / 0.38)" }}
+                initial={{ opacity: 0, scaleX: 0.1 }}
+                animate={{ opacity: [0, 0.55, 0], scaleX: [0.15, 1.1, 0.6] }}
+                transition={{
+                  delay: 1.55,
+                  duration: 2.1,
+                  times: [0, 0.42, 1],
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="pointer-events-none -mt-1 h-px w-[min(86vw,520px)]"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent 0%, rgba(147,197,253,0.4) 30%, rgba(241,245,249,0.9) 50%, rgba(147,197,253,0.4) 70%, transparent 100%)",
+                  boxShadow: "0 0 18px rgba(147,197,253,0.5)",
+                }}
               />
-              <svg
-                viewBox="0 0 180 180"
-                className="relative h-32 w-32 sm:h-40 sm:w-40 drop-shadow-[0_0_28px_rgba(255,250,220,0.45)]"
-                aria-hidden="true"
-              >
-                <defs>
-                  <radialGradient id="moonGrad" cx="35%" cy="32%" r="70%">
-                    <stop offset="0%" stopColor="#fffdf5" />
-                    <stop offset="68%" stopColor="#e8e2ce" />
-                    <stop offset="100%" stopColor="#bcb49e" />
-                  </radialGradient>
-                </defs>
-                <circle cx="90" cy="90" r="68" fill="url(#moonGrad)" />
-                <circle cx="66" cy="70" r="10" fill="#cfc7b0" opacity="0.65" />
-                <circle cx="114" cy="64" r="7" fill="#c7bfaa" opacity="0.55" />
-                <circle cx="104" cy="112" r="13" fill="#cfc7b0" opacity="0.5" />
-                <circle cx="68" cy="118" r="5" fill="#c2baa4" opacity="0.6" />
-                <circle cx="92" cy="84" r="4" fill="#c2baa4" opacity="0.5" />
-              </svg>
-            </motion.div>
-          </div>
+            )}
 
-          {/* Original Cartoon Kid Flying Up Through the Stars to the Moon */}
-          <motion.div
-            initial={{ y: "42vh", x: -24, scale: 0.96, opacity: 0, rotate: -10 }}
-            animate={{
-              y: ["42vh", "-2vh", "-24vh"],
-              x: [-24, 18, 0],
-              scale: [0.96, 1.06, 0.7],
-              opacity: [0, 1, 1, 0.92],
-              rotate: [-10, 7, -2],
-            }}
-            transition={{
-              duration: 2.35,
-              times: [0, 0.55, 1],
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="pointer-events-none relative flex flex-col items-center will-change-transform"
-          >
-            {/* Original SVG cartoon kid with fluttering accent scarf & star boots */}
-            <svg
-              viewBox="0 0 140 175"
-              className="h-36 w-28 sm:h-44 sm:w-36"
-              aria-hidden="true"
-            >
-              {/* Glowing upward star trail */}
-              <motion.path
-                d="M70 112 L54 170 L70 156 L86 170 Z"
-                fill="rgb(var(--accent-rgb))"
-                opacity="0.7"
-                animate={{ opacity: [0.45, 0.9, 0.5], scaleY: [0.9, 1.12, 0.95] }}
-                transition={{ duration: 0.32, repeat: Infinity }}
-                style={{ transformOrigin: "70px 112px" }}
-              />
-              <motion.path
-                d="M70 115 L62 158 L70 149 L78 158 Z"
-                fill="#fff9db"
-                opacity="0.85"
-                animate={{ scaleY: [0.85, 1.18, 0.9] }}
-                transition={{ duration: 0.25, repeat: Infinity }}
-                style={{ transformOrigin: "70px 115px" }}
-              />
-
-              {/* Backpack / star-glider pack */}
-              <rect
-                x="49"
-                y="68"
-                width="42"
-                height="34"
-                rx="11"
-                fill="#27272a"
-                stroke="#52525b"
-                strokeWidth="2.5"
-              />
-              <circle cx="70" cy="85" r="6" fill="rgb(var(--accent-rgb))" />
-
-              {/* Fluttering Scarf (GPU transform only for low-end phones) */}
-              <motion.path
-                d="M54 64 C32 76 24 94 14 114 C28 112 40 100 56 80 Z"
-                fill="rgb(var(--accent-rgb))"
-                animate={{ rotate: [-5, 7, -5] }}
-                transition={{ duration: 0.55, repeat: Infinity, ease: "easeInOut" }}
-                style={{ transformOrigin: "54px 66px" }}
-              />
-
-              {/* Cozy Hoodie Body */}
-              <path
-                d="M48 68 C48 60 92 60 92 68 L96 104 C96 112 44 112 44 104 Z"
-                fill="#f4f4f5"
-              />
-              {/* Raised Hero Arms */}
-              <path
-                d="M48 72 L28 46"
-                stroke="#f4f4f5"
-                strokeWidth="12"
-                strokeLinecap="round"
-              />
-              <path
-                d="M92 72 L112 48"
-                stroke="#f4f4f5"
-                strokeWidth="12"
-                strokeLinecap="round"
-              />
-              {/* Little mittens */}
-              <circle cx="26" cy="43" r="6.5" fill="rgb(var(--accent-rgb))" />
-              <circle cx="114" cy="45" r="6.5" fill="rgb(var(--accent-rgb))" />
-
-              {/* Legs & Star Boots */}
-              <path
-                d="M58 106 L52 128"
-                stroke="#1e293b"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-              <path
-                d="M82 106 L88 126"
-                stroke="#1e293b"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-              <ellipse cx="50" cy="130" rx="8" ry="5" fill="rgb(var(--accent-rgb))" />
-              <ellipse cx="90" cy="128" rx="8" ry="5" fill="rgb(var(--accent-rgb))" />
-
-              {/* Scarf Collar */}
-              <rect
-                x="50"
-                y="58"
-                width="40"
-                height="11"
-                rx="5.5"
-                fill="rgb(var(--accent-bright-rgb))"
-              />
-
-              {/* Cartoon Kid Head */}
-              <circle cx="70" cy="40" r="22" fill="#f6c7a4" />
-              {/* Rosy Cheeks */}
-              <circle cx="56" cy="44" r="3.5" fill="#f472b6" opacity="0.45" />
-              <circle cx="84" cy="44" r="3.5" fill="#f472b6" opacity="0.45" />
-              {/* Happy Eyes */}
-              <circle cx="62" cy="39" r="2.8" fill="#18181b" />
-              <circle cx="78" cy="39" r="2.8" fill="#18181b" />
-              <circle cx="63" cy="38" r="1" fill="#ffffff" />
-              <circle cx="79" cy="38" r="1" fill="#ffffff" />
-              {/* Big Excited Smile */}
-              <path
-                d="M64 46 C67 51 73 51 76 46"
-                stroke="#18181b"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-                fill="none"
-              />
-
-              {/* Windswept Dark Hair */}
-              <path
-                d="M47 37 C46 18 62 12 72 14 C86 12 95 22 93 38 C87 26 76 24 68 27 C59 24 52 28 47 37 Z"
-                fill="#18181b"
-              />
-              {/* Little Explorer Goggles on Forehead */}
-              <rect
-                x="51"
-                y="21"
-                width="38"
-                height="11"
-                rx="5.5"
-                fill="rgb(var(--accent-deep-rgb))"
-              />
-              <circle cx="61" cy="26.5" r="5" fill="#bae6fd" stroke="#e4e4e7" strokeWidth="1.5" />
-              <circle cx="79" cy="26.5" r="5" fill="#bae6fd" stroke="#e4e4e7" strokeWidth="1.5" />
-            </svg>
-          </motion.div>
-
-          {/* Wordmark fading in */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-[14%] flex justify-center px-4">
+            {/* Existing Moon Premiere Logo Reveal */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: isShort ? 6 : 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.85, duration: 0.65, ease: "easeOut" }}
-              className="text-center"
+              transition={{
+                delay: isShort ? 0.12 : 1.85,
+                duration: isShort ? 0.45 : 0.95,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="mt-8 flex flex-col items-center sm:mt-10"
             >
-              <p className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Moon<span className="text-accent">Premiere</span>
-              </p>
-              <p className="mt-1 whitespace-nowrap text-[11px] uppercase tracking-[0.26em] text-zinc-400 sm:text-xs">
-                India • Theatres &amp; OTT
-              </p>
+              <div className="flex items-center justify-center gap-3">
+                <BrandMark className="h-8 w-8 sm:h-9 sm:w-9" />
+                <span className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
+                  Moon<span className="text-slate-300">Premiere</span>
+                </span>
+              </div>
+
+              {/* Thin silver divider line */}
+              <motion.span
+                initial={{ scaleX: 0, opacity: 0 }}
+                animate={{ scaleX: 1, opacity: 1 }}
+                transition={{
+                  delay: isShort ? 0.22 : 2.35,
+                  duration: isShort ? 0.35 : 0.75,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="mt-4 h-px w-36 origin-center sm:w-48"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent 0%, rgba(186,214,255,0.65) 50%, transparent 100%)",
+                }}
+              />
+
+              {/* Tagline */}
+              <motion.p
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  delay: isShort ? 0.28 : 2.55,
+                  duration: isShort ? 0.4 : 0.8,
+                  ease: "easeOut",
+                }}
+                className="mt-3.5 text-[10px] font-medium uppercase tracking-[0.34em] text-blue-100/75 sm:text-xs sm:tracking-[0.4em]"
+              >
+                Your Universe of Cinema
+              </motion.p>
             </motion.div>
           </div>
         </motion.div>
