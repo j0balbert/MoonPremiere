@@ -3,23 +3,29 @@ import type { AccentName, Genre, SupportedLanguageCode } from "./types";
 export const DEFAULT_REGION = "IN";
 export const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 
-export const ACCENT_NAMES: AccentName[] = ["red", "blue", "green"];
+export const ACCENT_NAMES: AccentName[] = ["purple", "blue", "red", "green"];
 
 export const ACCENT_META: Record<
   AccentName,
   { label: string; hex: string; brightHex: string; deepHex: string }
 > = {
-  red: {
-    label: "Crimson",
-    hex: "#ef4444",
-    brightHex: "#fb7185",
-    deepHex: "#991b1b",
+  purple: {
+    label: "Amethyst",
+    hex: "#8b5cf6",
+    brightHex: "#a78bfa",
+    deepHex: "#5b21b6",
   },
   blue: {
     label: "Cobalt",
     hex: "#3b82f6",
     brightHex: "#60a5fa",
     deepHex: "#1d4ed8",
+  },
+  red: {
+    label: "Crimson",
+    hex: "#ef4444",
+    brightHex: "#fb7185",
+    deepHex: "#991b1b",
   },
   green: {
     label: "Emerald",
@@ -38,36 +44,52 @@ export interface LanguageOption {
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: "ml", label: "Malayalam", native: "മലയാളം" },
   { code: "ta", label: "Tamil", native: "தமிழ்" },
+  { code: "te", label: "Telugu", native: "తెలుగు" },
   { code: "hi", label: "Hindi", native: "हिन्दी" },
   { code: "en", label: "English", native: "English" },
+  { code: "kn", label: "Kannada", native: "ಕನ್ನಡ" },
 ];
 
 export const LANGUAGE_LABELS: Record<string, string> = {
   ml: "Malayalam",
   ta: "Tamil",
+  te: "Telugu",
   hi: "Hindi",
   en: "English",
-  te: "Telugu",
   kn: "Kannada",
+  bn: "Bengali",
+  mr: "Marathi",
+  pa: "Punjabi",
   ja: "Japanese",
   ko: "Korean",
   fr: "French",
   es: "Spanish",
+  zh: "Chinese",
 };
+
+export interface CountryOption {
+  code: string;
+  label: string;
+  flag: string;
+}
+
+export const WATCH_COUNTRIES: CountryOption[] = [
+  { code: "IN", label: "India", flag: "IN" },
+  { code: "US", label: "United States", flag: "US" },
+  { code: "GB", label: "United Kingdom", flag: "GB" },
+  { code: "AE", label: "United Arab Emirates", flag: "AE" },
+  { code: "CA", label: "Canada", flag: "CA" },
+  { code: "AU", label: "Australia", flag: "AU" },
+  { code: "SG", label: "Singapore", flag: "SG" },
+];
 
 export interface PlatformFilterOption {
   key: string;
   label: string;
-  /** TMDB watch provider IDs for India (region=IN). Combined with OR '|' in discover queries. */
   providerIds: number[];
-  /** Case-insensitive substrings used to match provider names from TMDB watch/providers. */
   matchNames: string[];
 }
 
-/**
- * Common OTT platforms in India using TMDB/JustWatch provider IDs.
- * JioHotstar combines legacy Hotstar (122) and JioCinema (220) provider entries where TMDB has not yet merged them.
- */
 export const INDIA_OTT_PLATFORMS: PlatformFilterOption[] = [
   {
     key: "netflix",
@@ -95,7 +117,7 @@ export const INDIA_OTT_PLATFORMS: PlatformFilterOption[] = [
   },
   {
     key: "sonyliv",
-    label: "SonyLIV",
+    label: "Sony LIV",
     providerIds: [237],
     matchNames: ["sony liv", "sonyliv"],
   },
@@ -106,16 +128,16 @@ export const INDIA_OTT_PLATFORMS: PlatformFilterOption[] = [
     matchNames: ["sun nxt"],
   },
   {
-    key: "aha",
-    label: "aha",
-    providerIds: [532],
-    matchNames: ["aha"],
-  },
-  {
     key: "manoramamax",
     label: "ManoramaMAX",
     providerIds: [482],
     matchNames: ["manoramamax", "manorama max"],
+  },
+  {
+    key: "aha",
+    label: "aha",
+    providerIds: [532],
+    matchNames: ["aha"],
   },
   {
     key: "appletv",
@@ -152,6 +174,27 @@ export const FALLBACK_GENRES: Genre[] = [
   { id: 37, name: "Western" },
 ];
 
+export const GENRE_EMOJIS: Record<number, string> = {
+  28: "💥",
+  12: "🧭",
+  16: "🎨",
+  35: "😂",
+  80: "🕵️",
+  99: "📽️",
+  18: "🎭",
+  10751: "👨‍👩‍👧",
+  14: "🪄",
+  36: "🏛️",
+  27: "👻",
+  10402: "🎵",
+  9648: "🧩",
+  10749: "❤️",
+  878: "🚀",
+  53: "🔪",
+  10752: "⚔️",
+  37: "🤠",
+};
+
 export function formatPlatformDisplayName(rawName: string): string {
   const lower = rawName.toLowerCase();
   if (lower.includes("hotstar") || lower.includes("jiocinema") || lower.includes("jiohotstar")) {
@@ -160,7 +203,15 @@ export function formatPlatformDisplayName(rawName: string): string {
   if (lower === "amazon prime video" || lower === "amazon prime video with ads") {
     return "Prime Video";
   }
+  if (lower === "sony liv" || lower === "sonyliv") {
+    return "Sony LIV";
+  }
   return rawName;
+}
+
+export function getCountryName(code: string): string {
+  const found = WATCH_COUNTRIES.find((c) => c.code === code.toUpperCase());
+  return found?.label ?? code.toUpperCase();
 }
 
 export function getTmdbImageUrl(
@@ -183,4 +234,31 @@ export function getYearOptions(): number[] {
     years.push(y);
   }
   return years;
+}
+
+export function formatUSD(amount: number | null | undefined): string {
+  if (!amount || amount <= 0) return "Not reported";
+  if (amount >= 1_000_000_000) {
+    return `$${(amount / 1_000_000_000).toFixed(2)}B`;
+  }
+  if (amount >= 1_000_000) {
+    return `$${(amount / 1_000_000).toFixed(1)}M`;
+  }
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/**
+ * Rough display-only INR Crore estimate from TMDB USD figures (₹85/USD reference).
+ * Always clearly labeled as an estimate — never presented as an official India gross.
+ */
+export function estimateInrCroreFromUsd(amountUSD: number | null | undefined): string | null {
+  if (!amountUSD || amountUSD <= 0) return null;
+  const inr = amountUSD * 85;
+  const crores = inr / 10_000_000;
+  if (crores >= 100) return `≈ ₹${Math.round(crores).toLocaleString("en-IN")} Cr`;
+  return `≈ ₹${crores.toFixed(1)} Cr`;
 }

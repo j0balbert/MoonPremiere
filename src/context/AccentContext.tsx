@@ -19,16 +19,16 @@ interface AccentContextValue {
 }
 
 const AccentContext = createContext<AccentContextValue>({
-  accent: "red",
-  hex: ACCENT_META.red.hex,
-  label: ACCENT_META.red.label,
+  accent: "purple",
+  hex: ACCENT_META.purple.hex,
+  label: ACCENT_META.purple.label,
   cycleAccent: () => {},
 });
 
 const STORAGE_KEY = "moonpremiere_last_accent";
 
 export function AccentProvider({ children }: { children: React.ReactNode }) {
-  const [accent, setAccent] = useState<AccentName>("red");
+  const [accent, setAccent] = useState<AccentName>("purple");
 
   useEffect(() => {
     const domAccent = document.documentElement.dataset.accent as
@@ -41,27 +41,25 @@ export function AccentProvider({ children }: { children: React.ReactNode }) {
     try {
       const prev = localStorage.getItem(STORAGE_KEY) as AccentName | null;
       const pool = ACCENT_NAMES.filter((c) => c !== prev);
-      const picked = pool[Math.floor(Math.random() * pool.length)] ?? "red";
+      const picked = pool[Math.floor(Math.random() * pool.length)] ?? "purple";
       document.documentElement.dataset.accent = picked;
       localStorage.setItem(STORAGE_KEY, picked);
       setAccent(picked);
     } catch {
-      const picked =
-        ACCENT_NAMES[Math.floor(Math.random() * ACCENT_NAMES.length)] ?? "red";
-      document.documentElement.dataset.accent = picked;
-      setAccent(picked);
+      document.documentElement.dataset.accent = "purple";
+      setAccent("purple");
     }
   }, []);
 
   const cycleAccent = useCallback(() => {
     setAccent((prev) => {
       const idx = ACCENT_NAMES.indexOf(prev);
-      const next = ACCENT_NAMES[(idx + 1) % ACCENT_NAMES.length] ?? "red";
+      const next = ACCENT_NAMES[(idx + 1) % ACCENT_NAMES.length] ?? "purple";
       document.documentElement.dataset.accent = next;
       try {
         localStorage.setItem(STORAGE_KEY, next);
       } catch {
-        // Ignore storage errors in restricted browsing modes
+        // Ignore storage errors
       }
       return next;
     });

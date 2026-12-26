@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getMovieDetails, isTmdbConfigured } from "@/lib/tmdb";
 
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   if (!isTmdbConfigured()) {
@@ -13,11 +13,13 @@ export async function GET(
   }
   const { id } = await context.params;
   const movieId = Number(id);
+  const country = request.nextUrl.searchParams.get("country") || undefined;
+
   if (!Number.isFinite(movieId) || movieId <= 0) {
     return NextResponse.json({ error: "Invalid movie ID." }, { status: 400 });
   }
   try {
-    const movie = await getMovieDetails(movieId);
+    const movie = await getMovieDetails(movieId, country);
     if (!movie) {
       return NextResponse.json({ error: "Movie not found." }, { status: 404 });
     }

@@ -20,10 +20,20 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "MoonPremiere — OTT & Theatre Movie Releases in India",
+  title: {
+    default: "Moon Premiere — Your Universe of Cinema",
+    template: "%s | Moon Premiere",
+  },
   description:
-    "Discover OTT release dates, streaming platforms (Netflix, Prime Video, JioHotstar & more), and theatre releases across India in Malayalam, Tamil, Hindi, and English.",
+    "Discover upcoming theatre releases, confirmed OTT dates, where to watch across India and worldwide, live release countdowns, box office rankings, and daily movie quizzes.",
   applicationName: "MoonPremiere",
+  openGraph: {
+    title: "Moon Premiere — Your Universe of Cinema",
+    description:
+      "Track Malayalam, Tamil, Telugu, Hindi & English theatrical and OTT movie releases, live countdowns, streaming platforms, box office, and daily movie quizzes.",
+    siteName: "Moon Premiere",
+    type: "website",
+  },
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -42,15 +52,15 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#040406",
+  themeColor: "#050508",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
-// Runs synchronously before first paint so accent rotates between red/blue/green on every visit with zero flash.
-const ACCENT_BOOT_SCRIPT = `(function(){try{var c=['red','blue','green'];var p=localStorage.getItem('moonpremiere_last_accent');var pool=c.filter(function(x){return x!==p;});var n=pool[Math.floor(Math.random()*pool.length)]||'red';document.documentElement.dataset.accent=n;localStorage.setItem('moonpremiere_last_accent',n);}catch(e){document.documentElement.dataset.accent='red';}})();`;
+// Synchronously rotates refined cinema accents on each fresh visit (purple, blue, red, green) with zero flash.
+const ACCENT_BOOT_SCRIPT = `(function(){try{var c=['purple','blue','red','green'];var p=localStorage.getItem('moonpremiere_last_accent');var pool=c.filter(function(x){return x!==p;});var n=pool[Math.floor(Math.random()*pool.length)]||'purple';document.documentElement.dataset.accent=n;localStorage.setItem('moonpremiere_last_accent',n);}catch(e){document.documentElement.dataset.accent='purple';}})();`;
 
 export default function RootLayout({
   children,
@@ -60,7 +70,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-accent="red"
+      data-accent="purple"
       suppressHydrationWarning
       className={`${inter.variable} ${spaceGrotesk.variable}`}
     >

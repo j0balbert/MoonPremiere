@@ -1,22 +1,36 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
+import { History, Loader2, Search, SlidersHorizontal, User, X } from "lucide-react";
 import {
   FALLBACK_GENRES,
   INDIA_OTT_PLATFORMS,
   SUPPORTED_LANGUAGES,
+  getTmdbImageUrl,
   getYearOptions,
 } from "@/lib/constants";
-import type { Genre, MovieSummary, SearchResponse } from "@/lib/types";
+import type {
+  Genre,
+  MovieSummary,
+  PersonSearchResult,
+  SearchResponse,
+} from "@/lib/types";
 import { MovieCard } from "./MovieCard";
 import { SetupBanner } from "./SetupBanner";
+
+type SearchMode = "movie" | "actor" | "director";
+const RECENT_KEY = "moonpremiere_recent_searches_v1";
 
 export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const initialMode = searchParams.get("mode");
+  const [mode, setMode] = useState<SearchMode>(
+    initialMode === "actor" || initialMode === "director" ? initialMode : "movie"
+  );
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [language, setLanguage] = useState(searchParams.get("language") ?? "");
   const [genre, setGenre] = useState(searchParams.get("genre") ?? "");
@@ -28,6 +42,8 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
     initialGenres.length ? initialGenres : FALLBACK_GENRES
   );
   const [results, setResults] = useState<MovieSummary[]>([]);
+  const [people, setPeople] = useState<PersonSearchResult[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [totalResults, setTotalResults] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -38,8 +54,35 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
 
   const years = useMemo(() => getYearOptions(), []);
 
-  // Sync if user navigates via Navbar / Hero quick links to /search?...
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem(RECENT_KEY);
+      if (raw) {
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) setRecentSearches(list.slice(0, 8));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const recordRecent = useCallback((term: string) => {
+    const clean = term.trim();
+    if (clean.length < 2) return;
+    setRecentSearches((prev) => {
+      const next = [clean, ...prev.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const m = searchParams.get("mode");
+    setMode(m === "actor" || m === "director" ? m : "movie");
     setQuery(searchParams.get("q") ?? "");
     setLanguage(searchParams.get("language") ?? "");
     setGenre(searchParams.get("genre") ?? "");
@@ -48,7 +91,6 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
     setPage(1);
   }, [searchParams]);
 
-  // Ensure genre list stays fresh if SSR passed fallback
   useEffect(() => {
     if (initialGenres.length > 0) return;
     fetch("/api/genres")
@@ -62,12 +104,14 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
   const updateUrl = useCallback(
     (next: {
       q: string;
+      mode: SearchMode;
       language: string;
       genre: string;
       platform: string;
       year: string;
     }) => {
       const sp = new URLSearchParams();
+      if (next.mode !== "movie") sp.set("mode", next.mode);
       if (next.q.trim()) sp.set("q", next.q.trim());
       if (next.language) sp.set("language", next.language);
       if (next.genre) sp.set("genre", next.genre);
@@ -79,7 +123,6 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
     [router]
   );
 
-  // Instant search/discover effect (debounced 260ms)
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -88,6 +131,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
     const timer = window.setTimeout(async () => {
       try {
         const sp = new URLSearchParams();
+        if (mode !== "movie") sp.set("mode", mode);
         if (query.trim()) sp.set("q", query.trim());
         if (language) sp.set("language", language);
         if (genre) sp.set("genre", genre);
@@ -102,9 +146,11 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
         setConfigured(data.configured);
         setError(data.error);
         setResults(data.results ?? []);
+        setPeople(data.people ?? []);
         setTotalPages(data.totalPages ?? 0);
         setTotalResults(data.totalResults ?? 0);
         setPage(1);
+        if (query.trim().length >= 3) recordRecent(query);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setError("Could not fetch search results.");
@@ -112,13 +158,13 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
       } finally {
         setLoading(false);
       }
-    }, 260);
+    }, 280);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, language, genre, platform, year]);
+  }, [query, mode, language, genre, platform, year, recordRecent]);
 
   const loadMore = async () => {
     if (loadingMore || page >= totalPages) return;
@@ -126,6 +172,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
     const nextPage = page + 1;
     try {
       const sp = new URLSearchParams();
+      if (mode !== "movie") sp.set("mode", mode);
       if (query.trim()) sp.set("q", query.trim());
       if (language) sp.set("language", language);
       if (genre) sp.set("genre", genre);
@@ -143,27 +190,32 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
         setPage(nextPage);
       }
     } catch {
-      // Leave existing results intact
+      // Keep existing list
     } finally {
       setLoadingMore(false);
     }
   };
 
-  const applyFilter = (patch: Partial<{
-    q: string;
-    language: string;
-    genre: string;
-    platform: string;
-    year: string;
-  }>) => {
+  const applyFilter = (
+    patch: Partial<{
+      q: string;
+      mode: SearchMode;
+      language: string;
+      genre: string;
+      platform: string;
+      year: string;
+    }>
+  ) => {
     const next = {
       q: patch.q ?? query,
+      mode: patch.mode ?? mode,
       language: patch.language ?? language,
       genre: patch.genre ?? genre,
       platform: patch.platform ?? platform,
       year: patch.year ?? year,
     };
     setQuery(next.q);
+    setMode(next.mode);
     setLanguage(next.language);
     setGenre(next.genre);
     setPlatform(next.platform);
@@ -172,24 +224,29 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
   };
 
   const clearAll = () => {
-    applyFilter({ q: "", language: "", genre: "", platform: "", year: "" });
+    applyFilter({
+      q: "",
+      mode: "movie",
+      language: "",
+      genre: "",
+      platform: "",
+      year: "",
+    });
   };
 
   const activeFilterCount = [language, genre, platform, year].filter(Boolean).length;
 
-  if (!configured) {
-    return <SetupBanner />;
-  }
+  if (!configured) return <SetupBanner />;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Search &amp; <span className="text-accent">Discover</span>
+            Advanced <span className="text-accent">Search</span>
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Instant results across India — filter by language, genre, OTT
+            Search movies, actors, or directors — filter by language, genre, OTT
             platform, and release year.
           </p>
         </div>
@@ -197,7 +254,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
         <button
           type="button"
           onClick={() => setFiltersOpen((o) => !o)}
-          className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-accent/60 hover:text-white"
+          className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-accent/55 hover:text-white"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
           {filtersOpen ? "Hide Filters" : "Show Filters"}
@@ -209,8 +266,32 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
         </button>
       </div>
 
+      {/* Mode Switcher: Movie / Actor / Director */}
+      <div className="mb-4 flex w-fit items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+        {(
+          [
+            { id: "movie", label: "Movies" },
+            { id: "actor", label: "Actors" },
+            { id: "director", label: "Directors" },
+          ] as const
+        ).map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => applyFilter({ mode: m.id })}
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors ${
+              mode === m.id
+                ? "bg-accent text-white"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
       {/* Main Search Input */}
-      <div className="relative mb-5">
+      <div className="relative mb-4">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-accent" />
         <input
           type="text"
@@ -218,39 +299,77 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
           onChange={(e) => {
             const val = e.target.value;
             setQuery(val);
-            updateUrl({ q: val, language, genre, platform, year });
+            updateUrl({ q: val, mode, language, genre, platform, year });
           }}
-          placeholder="Search Malayalam, Tamil, Hindi or English movies..."
-          aria-label="Search movies"
-          className="h-12 w-full rounded-2xl border border-white/15 bg-surface-elevated/90 pl-12 pr-12 text-sm text-white placeholder-zinc-500 outline-none transition-all focus:border-accent focus:shadow-accent sm:h-14 sm:text-base"
+          placeholder={
+            mode === "actor"
+              ? "Search an actor (e.g. Mohanlal, Fahadh Faasil, Vijay, SRK)..."
+              : mode === "director"
+                ? "Search a director (e.g. Lokesh Kanagaraj, Christopher Nolan)..."
+                : "Search Malayalam, Tamil, Telugu, Hindi or English movies..."
+          }
+          aria-label="Search query"
+          className="h-12 w-full rounded-xl border border-white/15 bg-surface-elevated/90 pl-12 pr-12 text-sm text-white placeholder-zinc-500 outline-none transition-colors focus:border-accent sm:h-14 sm:text-base"
         />
         {query && (
           <button
             type="button"
             onClick={() => applyFilter({ q: "" })}
             aria-label="Clear search query"
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         )}
       </div>
 
+      {/* Recent Searches */}
+      {recentSearches.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 text-zinc-500">
+            <History className="h-3.5 w-3.5" /> Recent:
+          </span>
+          {recentSearches.map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => applyFilter({ q: term })}
+              className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-zinc-300 hover:border-accent/50 hover:text-white"
+            >
+              {term}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setRecentSearches([]);
+              try {
+                localStorage.removeItem(RECENT_KEY);
+              } catch {
+                // Ignore
+              }
+            }}
+            className="text-[11px] text-zinc-500 hover:text-zinc-300"
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
       {/* Filter Panel */}
       {filtersOpen && (
-        <div className="glass-panel mb-8 space-y-5 rounded-2xl p-4 sm:p-5">
-          {/* Language Pills */}
+        <div className="glass-panel mb-8 space-y-4 rounded-2xl p-4 sm:p-5">
           <div>
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
               Language
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => applyFilter({ language: "" })}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                   !language
-                    ? "border-accent bg-accent text-white shadow-accent-sm"
+                    ? "border-accent bg-accent text-white"
                     : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-accent/50"
                 }`}
               >
@@ -261,20 +380,18 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
                   key={lang.code}
                   type="button"
                   onClick={() => applyFilter({ language: lang.code })}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     language === lang.code
-                      ? "border-accent bg-accent text-white shadow-accent-sm"
+                      ? "border-accent bg-accent text-white"
                       : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-accent/50"
                   }`}
                 >
-                  {lang.label}{" "}
-                  <span className="ml-1 opacity-60">{lang.native}</span>
+                  {lang.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Selects Grid: Genre, Platform, Year */}
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block space-y-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
@@ -283,7 +400,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
               <select
                 value={genre}
                 onChange={(e) => applyFilter({ genre: e.target.value })}
-                className="h-10 w-full rounded-xl border border-white/15 bg-black/70 px-3 text-sm text-white outline-none transition-colors focus:border-accent"
+                className="h-10 w-full rounded-xl border border-white/15 bg-black/70 px-3 text-sm text-white outline-none focus:border-accent"
               >
                 <option value="">All Genres</option>
                 {genres.map((g) => (
@@ -301,7 +418,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
               <select
                 value={platform}
                 onChange={(e) => applyFilter({ platform: e.target.value })}
-                className="h-10 w-full rounded-xl border border-white/15 bg-black/70 px-3 text-sm text-white outline-none transition-colors focus:border-accent"
+                className="h-10 w-full rounded-xl border border-white/15 bg-black/70 px-3 text-sm text-white outline-none focus:border-accent"
               >
                 <option value="">All Platforms</option>
                 {INDIA_OTT_PLATFORMS.map((p) => (
@@ -319,7 +436,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
               <select
                 value={year}
                 onChange={(e) => applyFilter({ year: e.target.value })}
-                className="h-10 w-full rounded-xl border border-white/15 bg-black/70 px-3 text-sm text-white outline-none transition-colors focus:border-accent"
+                className="h-10 w-full rounded-xl border border-white/15 bg-black/70 px-3 text-sm text-white outline-none focus:border-accent"
               >
                 <option value="">Any Year</option>
                 {years.map((y) => (
@@ -336,7 +453,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
               <button
                 type="button"
                 onClick={clearAll}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:text-accent-bright transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-bright hover:underline"
               >
                 <X className="h-3.5 w-3.5" />
                 Reset search &amp; filters
@@ -344,6 +461,52 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
             </div>
           )}
         </div>
+      )}
+
+      {/* Matching People Strip (Actor / Director search) */}
+      {mode !== "movie" && people.length > 0 && !loading && (
+        <section className="mb-8">
+          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Matching {mode === "actor" ? "Actors" : "Directors"}
+          </p>
+          <div className="no-scrollbar flex gap-3 overflow-x-auto pb-2">
+            {people.map((p) => {
+              const photo = getTmdbImageUrl(p.profilePath, "w185");
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => applyFilter({ q: p.name })}
+                  className="flex w-[140px] shrink-0 items-center gap-2.5 rounded-xl border border-white/10 bg-surface p-2 text-left transition-colors hover:border-accent/50"
+                >
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-900">
+                    {photo ? (
+                      <Image
+                        src={photo}
+                        alt={p.name}
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-zinc-500">
+                        <User className="h-4 w-4" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-white">
+                      {p.name}
+                    </p>
+                    <p className="truncate text-[10px] text-zinc-400">
+                      {p.knownForDepartment}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* Results Header */}
@@ -355,17 +518,12 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
               ? "Error loading results"
               : `${totalResults.toLocaleString("en-IN")} movie${
                   totalResults === 1 ? "" : "s"
-                } found`}
+                } found${mode !== "movie" && people[0] ? ` for ${people[0].name}` : ""}`}
         </span>
-        {platform && (
-          <span className="text-zinc-500">
-            Platform availability powered by JustWatch
-          </span>
-        )}
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-sm text-red-200">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-sm text-red-200">
           {error}
         </div>
       ) : loading ? (
@@ -378,17 +536,19 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
           ))}
         </div>
       ) : results.length === 0 ? (
-        <div className="glass-panel rounded-3xl p-10 text-center">
+        <div className="cinema-card rounded-2xl p-10 text-center">
           <p className="font-display text-lg font-bold text-white">
-            No matching movies found
+            No matching results found
           </p>
           <p className="mt-2 text-sm text-zinc-400">
-            Try loosening your language, genre, OTT platform, or year filter.
+            {mode !== "movie" && !query
+              ? `Type an ${mode}'s name above to explore their filmography.`
+              : "Try loosening your language, genre, OTT platform, or year filter."}
           </p>
           <button
             type="button"
             onClick={clearAll}
-            className="mt-5 rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white shadow-accent hover:bg-accent-bright transition-colors"
+            className="mt-5 rounded-xl bg-accent px-5 py-2 text-xs font-semibold text-white hover:bg-accent-bright"
           >
             Clear Filters
           </button>
@@ -407,7 +567,7 @@ export function SearchClient({ initialGenres }: { initialGenres: Genre[] }) {
                 type="button"
                 onClick={loadMore}
                 disabled={loadingMore}
-                className="inline-flex items-center gap-2 rounded-full border border-accent/60 bg-accent/15 px-6 py-2.5 text-sm font-semibold text-white shadow-accent-sm transition-all hover:bg-accent hover:shadow-accent disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl border border-accent/50 bg-accent/15 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent disabled:opacity-60"
               >
                 {loadingMore ? (
                   <>

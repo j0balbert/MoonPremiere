@@ -9,10 +9,11 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        void: "#040406",
+        void: "#050508",
+        charcoal: "#0c0d13",
         surface: {
-          DEFAULT: "#0c0c10",
-          elevated: "#13131a",
+          DEFAULT: "#0d0e14",
+          elevated: "#141620",
           border: "rgba(255,255,255,0.08)",
         },
         accent: {
@@ -26,12 +27,9 @@ const config: Config = {
         display: ["var(--font-space-grotesk)", "var(--font-inter)", "sans-serif"],
       },
       boxShadow: {
-        accent: "0 0 24px -4px rgb(var(--accent-rgb) / 0.45)",
-        "accent-lg": "0 0 40px -6px rgb(var(--accent-rgb) / 0.6)",
-        "accent-sm": "0 0 14px -2px rgb(var(--accent-rgb) / 0.4)",
-      },
-      backgroundImage: {
-        "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
+        accent: "0 0 20px -6px rgb(var(--accent-rgb) / 0.4)",
+        "accent-lg": "0 0 32px -8px rgb(var(--accent-rgb) / 0.48)",
+        "accent-sm": "0 0 12px -4px rgb(var(--accent-rgb) / 0.35)",
       },
     },
   },
